@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy New Year 2027 — Interactive 3D Greeting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-deep: #03050c;
+      --gold: #f5d061;
+      --gold-light: #fff0b3;
+      --champagne: #f7e7ce;
+      --glass-bg: rgba(10, 14, 28, 0.58);
+      --glass-border: rgba(245, 208, 97, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 45%, rgba(2, 4, 12, 0.78) 100%);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .badge {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .icon-btn:hover {
+      background: rgba(245, 208, 97, 0.18);
+      transform: scale(1.06);
+    }
+
+    #tap-hint {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    #tap-hint span {
+      display: inline-block;
+      background: rgba(10, 14, 28, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 208, 97, 0.4);
+      color: var(--gold-light);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 25px rgba(245, 208, 97, 0.2);
+      animation: pulseHint 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: translateY(0); box-shadow: 0 0 18px rgba(245, 208, 97, 0.2); }
+      50% { transform: translateY(-4px); box-shadow: 0 0 32px rgba(245, 208, 97, 0.45); }
+    }
+
+    #wish-card {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(28px);
+      width: min(92vw, 460px);
+      z-index: 12;
+      background: linear-gradient(145deg, rgba(15, 21, 42, 0.72), rgba(7, 10, 22, 0.82));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(245, 208, 97, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #wish-card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .card-recipient {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .card-message {
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--champagne);
+      font-weight: 300;
+      margin-bottom: 12px;
+      word-wrap: break-word;
+    }
+
+    .card-sender {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f5d061 0%, #d49b27 100%);
+      color: #080b14;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 20px rgba(245, 208, 97, 0.32);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(245, 208, 97, 0.5);
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 11;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-secondary {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-muted);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      color: var(--gold);
+      border-color: var(--glass-border);
+      background: rgba(245, 208, 97, 0.1);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(2, 4, 12, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: min(94vw, 420px);
+      background: linear-gradient(160deg, #0d1326, #070a15);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal h2 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: var(--gold);
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(245, 208, 97, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus, .field textarea:focus {
+      border-color: var(--gold);
+    }
+
+    .field textarea {
+      resize: none;
+      height: 82px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      background: rgba(245, 208, 97, 0.95);
+      color: #070a15;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg-deep);
+      display: grid;
+      place-items: center;
+      transition: opacity 0.6s ease;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(245, 208, 97, 0.2);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 480px) {
+      #wish-card {
+        padding: 18px 18px;
+        bottom: 68px;
+      }
+      .card-recipient { font-size: 1.05rem; }
+      .card-message { font-size: 0.88rem; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="loader"><div class="spinner"></div></div>
+  <div id="canvas-container"></div>
+  <div class="vignette"></div>
+
+  <!-- Top Controls -->
+  <div class="top-bar">
+    <div class="badge">&#10022; 2027 Edition</div>
+    <button id="mute-btn" class="icon-btn" aria-label="Toggle Sound" title="Mute / Unmute">
+      <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Tap Hint -->
+  <div id="tap-hint">
+    <span>&#10024; Tap the Gift Box to Open — Or Tap Sky for Fireworks</span>
+  </div>
+
+  <!-- Glassmorphism Personal Wish Card -->
+  <div id="wish-card">
+    <div class="card-recipient" id="display-recipient">Dear [Recipient Name],</div>
+    <div class="card-message" id="display-message">[Your heartfelt New Year 2027 message here]</div>
+    <div class="card-sender" id="display-sender">From [Your Name]</div>
+    <button class="btn-primary" id="open-customize-btn">&#10024; Customize &amp; Share</button>
+  </div>
+
+  <!-- Bottom Replay Bar -->
+  <div class="bottom-bar">
+    <button class="btn-secondary" id="replay-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+      Replay Animation
+    </button>
+  </div>
+
+  <!-- Customize & Share Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <h2>Personalize Your 2027 Card</h2>
+      <div class="field">
+        <label for="input-recipient">Recipient Name</label>
+        <input type="text" id="input-recipient" placeholder="e.g., Alex" maxlength="40" />
+      </div>
+      <div class="field">
+        <label for="input-message">Heartfelt Message</label>
+        <textarea id="input-message" placeholder="Wishing you a year filled with joy, health, and unforgettable adventures!" maxlength="220"></textarea>
+      </div>
+      <div class="field">
+        <label for="input-sender">Your Name</label>
+        <input type="text" id="input-sender" placeholder="e.g., Jordan" maxlength="40" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="close-modal-btn">Cancel</button>
+        <button class="btn-primary" id="save-share-btn">Update &amp; Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Card updated &amp; shareable link copied!</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // ==========================================
+    // 1. WEB AUDIO SYNTHESIZER (Firework Sounds)
+    // ==========================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playGiftChime() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.08 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 1.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 1.15);
+        });
+      }
+
+      playFirework() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // 1. Low thump / pop
+        const osc = this.ctx.createOscillator();
+        const popGain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+        popGain.gain.setValueAtTime(0.35, now);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(popGain);
+        popGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+
+        // 2. Filtered noise burst (crackle / sparkle)
+        const bufferSize = this.ctx.sampleRate * 0.9;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.25));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1800 + Math.random() * 1200, now);
+        filter.Q.value = 1.4;
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.28, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // 3. High shimmer sparkles
+        for (let i = 0; i < 4; i++) {
+          const delay = 0.08 + Math.random() * 0.35;
+          const sOsc = this.ctx.createOscillator();
+          const sGain = this.ctx.createGain();
+          sOsc.type = 'sine';
+          sOsc.frequency.setValueAtTime(2200 + Math.random() * 2400, now + delay);
+          sGain.gain.setValueAtTime(0.001, now + delay);
+          sGain.gain.exponentialRampToValueAtTime(0.05, now + delay + 0.015);
+          sGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.18);
+          sOsc.connect(sGain);
+          sGain.connect(this.ctx.destination);
+          sOsc.start(now + delay);
+          sOsc.stop(now + delay + 0.2);
+        }
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // ==========================================
+    // 2. THREE.JS SCENE, CAMERA & POST-PROCESSING
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x03050c);
+    scene.fog = new THREE.FogExp2(0x03050c, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 250);
+    camera.position.set(0, 1.8, 12.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 6;
+    controls.maxDistance = 24;
+    controls.maxPolarAngle = Math.PI * 0.75;
+
+    const renderScene = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.85,
+      0.55,
+      0.78
+    );
+    const composer = new EffectComposer(renderer);
+    composer.addPass(renderScene);
+    composer.addPass(bloomPass);
+
+    // ==========================================
+    // 3. LIGHTING
+    // ==========================================
+    const ambientLight = new THREE.AmbientLight(0x1b264f, 1.4);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.PointLight(0xffe082, 45, 40);
+    keyLight.position.set(5, 7, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 30, 40);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
+
+    const bottomGoldLight = new THREE.PointLight(0xffb703, 25, 30);
+    bottomGoldLight.position.set(0, -5, 4);
+    scene.add(bottomGoldLight);
+
+    // ==========================================
+    // 4. STARRY SKY & FLOATING GOLDEN DUST
+    // ==========================================
+    function createStarfield() {
+      const count = 1600;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const palette = [new THREE.Color(0xffffff), new THREE.Color(0xffe8a3), new THREE.Color(0x93c5fd)];
+
+      for (let i = 0; i < count; i++) {
+        const r = 35 + Math.random() * 85;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
+
+        const c = palette[Math.floor(Math.random() * palette.length)];
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.28,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88
+      });
+
+      const stars = new THREE.Points(geo, mat);
+      scene.add(stars);
+      return stars;
+    }
+
+    const stars = createStarfield();
+
+    const dustCount = 240;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustBase = [];
+    for (let i = 0; i < dustCount; i++) {
+      const radius = 2.2 + Math.random() * 5.5;
+      const angle = Math.random() * Math.PI * 2;
+      const y = (Math.random() - 0.5) * 6;
+      dustPos[i * 3] = Math.cos(angle) * radius;
+      dustPos[i * 3 + 1] = y;
+      dustPos[i * 3 + 2] = Math.sin(angle) * radius;
+      dustBase.push({ radius, angle, y, speed: 0.2 + Math.random() * 0.4, phase: Math.random() * Math.PI * 2 });
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xffdf73,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending
+    });
+    const goldenDust = new THREE.Points(dustGeo, dustMat);
+    scene.add(goldenDust);
+
+    // ==========================================
+    // 5. LUXURY 3D GIFT BOX CENTERPIECE
+    // ==========================================
+    const giftGroup = new THREE.Group();
+    scene.add(giftGroup);
+
+    const goldBoxMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a238,
+      metalness: 0.88,
+      roughness: 0.22
+    });
+
+    const neonRibbonMat = new THREE.MeshStandardMaterial({
+      color: 0xfff3c4,
+      emissive: 0xffb703,
+      emissiveIntensity: 1.4,
+      metalness: 0.4,
+      roughness: 0.2
+    });
+
+    const boxSize = 2.4;
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(boxSize, boxSize * 0.85, boxSize), goldBoxMat);
+    baseMesh.position.y = -0.2;
+    giftGroup.add(baseMesh);
+
+    const ribbonV1 = new THREE.Mesh(new THREE.BoxGeometry(boxSize + 0.06, boxSize * 0.86, 0.36), neonRibbonMat);
+    ribbonV1.position.y = -0.2;
+    giftGroup.add(ribbonV1);
+
+    const ribbonV2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, boxSize * 0.86, boxSize + 0.06), neonRibbonMat);
+    ribbonV2.position.y = -0.2;
+    giftGroup.add(ribbonV2);
+
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 0.92, 0);
+    giftGroup.add(lidGroup);
+
+    const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(boxSize + 0.22, 0.42, boxSize + 0.22), goldBoxMat);
+    lidGroup.add(lidMesh);
+
+    const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(boxSize + 0.26, 0.44, 0.36), neonRibbonMat);
+    lidGroup.add(lidRib1);
+
+    const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, boxSize + 0.26), neonRibbonMat);
+    lidGroup.add(lidRib2);
+
+    const bowGeo = new THREE.TorusGeometry(0.42, 0.11, 16, 36);
+    const bow1 = new THREE.Mesh(bowGeo, neonRibbonMat);
+    bow1.position.set(-0.34, 0.42, 0);
+    bow1.rotation.set(0.3, 0.2, Math.PI / 5);
+    lidGroup.add(bow1);
+
+    const bow2 = new THREE.Mesh(bowGeo, neonRibbonMat);
+    bow2.position.set(0.34, 0.42, 0);
+    bow2.rotation.set(-0.3, -0.2, -Math.PI / 5);
+    lidGroup.add(bow2);
+
+    const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), neonRibbonMat);
+    bowKnot.position.set(0, 0.28, 0);
+    lidGroup.add(bowKnot);
+
+    const coreLight = new THREE.PointLight(0xffea85, 0, 15);
+    coreLight.position.set(0, 0.4, 0);
+    giftGroup.add(coreLight);
+
+    // ==========================================
+    // 6. 3D METALLIC TEXT: "HAPPY NEW YEAR 2027"
+    // ==========================================
+    const textGroup = new THREE.Group();
+    textGroup.position.set(0, 1.35, 0);
+    textGroup.scale.set(0.001, 0.001, 0.001);
+    textGroup.visible = false;
+    scene.add(textGroup);
+
+    const textGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf78,
+      emissive: 0x5c3c00,
+      emissiveIntensity: 0.45,
+      metalness: 0.94,
+      roughness: 0.14
+    });
+
+    const text2027Mat = new THREE.MeshStandardMaterial({
+      color: 0xfff6d1,
+      emissive: 0xffaa00,
+      emissiveIntensity: 0.85,
+      metalness: 0.95,
+      roughness: 0.1
+    });
+
+    const fontLoader = new FontLoader();
+    fontLoader.load(
+      'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json',
+      (font) => {
+        const topGeo = new TextGeometry('HAPPY NEW YEAR', {
+          font,
+          size: 0.56,
+          height: 0.16,
+          curveSegments: 12,
+          bevelEnabled: true,
+          bevelThickness: 0.03,
+          bevelSize: 0.02,
+          bevelSegments: 4
+        });
+        topGeo.computeBoundingBox();
+        const topOffset = -0.5 * (topGeo.boundingBox.max.x - topGeo.boundingBox.min.x);
+        const topMesh = new THREE.Mesh(topGeo, textGoldMat);
+        topMesh.position.set(topOffset, 0.65, 0);
+        textGroup.add(topMesh);
+
+        const yearGeo = new TextGeometry('2027', {
+          font,
+          size: 1.45,
+          height: 0.28,
+          curveSegments: 14,
+          bevelEnabled: true,
+          bevelThickness: 0.05,
+          bevelSize: 0.035,
+          bevelSegments: 5
+        });
+        yearGeo.computeBoundingBox();
+        const yearOffset = -0.5 * (yearGeo.boundingBox.max.x - yearGeo.boundingBox.min.x);
+        const yearMesh = new THREE.Mesh(yearGeo, text2027Mat);
+        yearMesh.position.set(yearOffset, -0.95, 0);
+        textGroup.add(yearMesh);
+
+        const loaderEl = document.getElementById('loader');
+        if (loaderEl) {
+          loaderEl.style.opacity = '0';
+          setTimeout(() => loaderEl.remove(), 600);
+        }
+      },
+      undefined,
+      () => {
+        const loaderEl = document.getElementById('loader');
+        if (loaderEl) loaderEl.remove();
+      }
+    );
+
+    // ==========================================
+    // 7. 3D CONFETTI & INTERACTIVE FIREWORKS
+    // ==========================================
+    const confettiParticles = [];
+    const confettiGeo = new THREE.PlaneGeometry(0.16, 0.09);
+
+    function spawnGoldenConfettiBurst() {
+      const colors = [0xffd700, 0xfff3b0, 0xf59e0b, 0xffffff, 0x38bdf8];
+      for (let i = 0; i < 130; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: colors[Math.floor(Math.random() * colors.length)],
+          emissive: 0xd97706,
+          emissiveIntensity: 0.4,
+          metalness: 0.8,
+          roughness: 0.2,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(confettiGeo, mat);
+        mesh.position.set((Math.random() - 0.5) * 0.8, 0.8, (Math.random() - 0.5) * 0.8);
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 5.5;
+        mesh.userData = {
+          vel: new THREE.Vector3(
+            Math.cos(angle) * speed,
+            5.5 + Math.random() * 6.5,
+            Math.sin(angle) * speed
+          ),
+          rotSpeed: new THREE.Vector3(
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12,
+            (Math.random() - 0.5) * 12
+          ),
+          life: 1.0
+        };
+        scene.add(mesh);
+        confettiParticles.push(mesh);
+      }
+    }
+
+    const fireworks = [];
+    const fireworkPalettes = [
+      [0xffd700, 0xfff3b0, 0xff9e00],
+      [0x38bdf8, 0x818cf8, 0xe0f2fe],
+      [0xf472b6, 0xfbbf24, 0xfce7f3],
+      [0x34d399, 0xa7f3d0, 0xfde047]
+    ];
+
+    function launchFireworkAt(position) {
+      sfx.playFirework();
+
+      const count = 95;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const velocities = [];
+
+      const palette = fireworkPalettes[Math.floor(Math.random() * fireworkPalettes.length)];
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = position.x;
+        positions[i * 3 + 1] = position.y;
+        positions[i * 3 + 2] = position.z;
+
+        const c = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * 2.0 * Math.PI;
+        const phi = Math.acos(2.0 * v - 1.0);
+        const speed = 2.2 + Math.random() * 4.8;
+
+        velocities.push(new THREE.Vector3(
+          speed * Math.sin(phi) * Math.cos(theta),
+          speed * Math.sin(phi) * Math.sin(theta),
+          speed * Math.cos(phi)
+        ));
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.22,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+
+      const flash = new THREE.PointLight(palette[0], 18, 16);
+      flash.position.copy(position);
+      scene.add(flash);
+
+      fireworks.push({
+        points,
+        velocities,
+        flash,
+        age: 0,
+        maxAge: 1.65
+      });
+    }
+
+    // ==========================================
+    // 8. STATE MACHINE & INTERACTION FLOW
+    // ==========================================
+    let state = 'IDLE'; // 'IDLE' | 'OPENING' | 'REVEALED'
+    let animTime = 0;
+
+    const tapHint = document.getElementById('tap-hint');
+    const wishCard = document.getElementById('wish-card');
+
+    function openGiftBox() {
+      if (state !== 'IDLE') return;
+      state = 'OPENING';
+      animTime = 0;
+      tapHint.style.opacity = '0';
+
+      sfx.playGiftChime();
+      spawnGoldenConfettiBurst();
+      launchFireworkAt(new THREE.Vector3(-2.6, 3.2, -1.5));
+      setTimeout(() => launchFireworkAt(new THREE.Vector3(2.8, 3.6, -1.2)), 250);
+    }
+
+    function replayAnimation() {
+      state = 'IDLE';
+      animTime = 0;
+
+      giftGroup.visible = true;
+      giftGroup.scale.set(1, 1, 1);
+      giftGroup.position.set(0, 0, 0);
+      lidGroup.position.set(0, 0.92, 0);
+      lidGroup.rotation.set(0, 0, 0);
+      coreLight.intensity = 0;
+
+      textGroup.visible = false;
+      textGroup.scale.set(0.001, 0.001, 0.001);
+
+      wishCard.classList.remove('visible');
+      tapHint.style.opacity = '1';
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 8) return;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      if (state === 'IDLE') {
+        const hits = raycaster.intersectObjects(giftGroup.children, true);
+        if (hits.length > 0) {
+          openGiftBox();
+          return;
+        }
+      }
+
+      const targetZPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 2);
+      const intersectPoint = new THREE.Vector3();
+      raycaster.ray.intersectPlane(targetZPlane, intersectPoint);
+      if (intersectPoint) {
+        intersectPoint.x = THREE.MathUtils.clamp(intersectPoint.x, -11, 11);
+        intersectPoint.y = THREE.MathUtils.clamp(intersectPoint.y, -4, 8.5);
+        launchFireworkAt(intersectPoint);
+      }
+    });
+
+    // ==========================================
+    // 9. PARALLAX TILT (MOUSE & GYROSCOPE)
+    // ==========================================
+    let targetTiltX = 0;
+    let targetTiltY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+      targetTiltY = nx * 0.22;
+      targetTiltX = ny * 0.14;
+    });
+
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma !== null && e.beta !== null) {
+        targetTiltY = THREE.MathUtils.clamp(e.gamma / 45, -1, 1) * 0.25;
+        targetTiltX = THREE.MathUtils.clamp((e.beta - 45) / 45, -1, 1) * 0.18;
+      }
+    });
+
+    // ==========================================
+    // 10. UI CONTROLS, CUSTOMIZATION & URL SHARING
+    // ==========================================
+    const muteBtn = document.getElementById('mute-btn');
+    const iconOn = document.getElementById('icon-sound-on');
+    const iconOff = document.getElementById('icon-sound-off');
+
+    muteBtn.addEventListener('click', () => {
+      const isMuted = sfx.toggleMute();
+      iconOn.style.display = isMuted ? 'none' : 'block';
+      iconOff.style.display = isMuted ? 'block' : 'none';
+    });
+
+    document.getElementById('replay-btn').addEventListener('click', replayAnimation);
+
+    const dispRecipient = document.getElementById('display-recipient');
+    const dispMessage = document.getElementById('display-message');
+    const dispSender = document.getElementById('display-sender');
+
+    const inputRecipient = document.getElementById('input-recipient');
+    const inputMessage = document.getElementById('input-message');
+    const inputSender = document.getElementById('input-sender');
+
+    let cardData = {
+      to: '[Recipient Name]',
+      msg: '[Your heartfelt New Year 2027 message here]',
+      from: '[Your Name]'
+    };
+
+    function applyCardData() {
+      dispRecipient.textContent = cardData.to.startsWith('Dear') ? cardData.to : `Dear ${cardData.to},`;
+      dispMessage.textContent = cardData.msg;
+      dispSender.textContent = cardData.from.startsWith('From') ? cardData.from : `From ${cardData.from}`;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('to')) cardData.to = params.get('to');
+    if (params.has('msg')) cardData.msg = params.get('msg');
+    if (params.has('from')) cardData.from = params.get('from');
+    applyCardData();
+
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const toast = document.getElementById('toast');
+
+    document.getElementById('open-customize-btn').addEventListener('click', () => {
+      inputRecipient.value = cardData.to === '[Recipient Name]' ? '' : cardData.to;
+      inputMessage.value = cardData.msg === '[Your heartfelt New Year 2027 message here]' ? '' : cardData.msg;
+      inputSender.value = cardData.from === '[Your Name]' ? '' : cardData.from;
+      modalBackdrop.classList.add('open');
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      modalBackdrop.classList.remove('open');
+    });
+
+    document.getElementById('save-share-btn').addEventListener('click', async () => {
+      cardData.to = inputRecipient.value.trim() || '[Recipient Name]';
+      cardData.msg = inputMessage.value.trim() || '[Your heartfelt New Year 2027 message here]';
+      cardData.from = inputSender.value.trim() || '[Your Name]';
+      applyCardData();
+      modalBackdrop.classList.remove('open');
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('to', cardData.to);
+      url.searchParams.set('msg', cardData.msg);
+      url.searchParams.set('from', cardData.from);
+      window.history.replaceState({}, '', url);
+
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        toast.textContent = 'Card updated & shareable link copied!';
+      } catch {
+        toast.textContent = 'Card updated!';
+      }
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    });
+
+    // ==========================================
+    // 11. RESPONSIVE SCALING & RENDER LOOP
+    // ==========================================
+    function adjustResponsiveScale() {
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+
+      if (aspect < 0.75) {
+        camera.position.z = 16.5;
+      } else if (aspect < 1.1) {
+        camera.position.z = 14.2;
+      } else {
+        camera.position.z = 12.2;
+      }
+    }
+
+    window.addEventListener('resize', adjustResponsiveScale);
+    adjustResponsiveScale();
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      stars.rotation.y = elapsed * 0.015;
+
+      const dPos = goldenDust.geometry.attributes.position.array;
+      for (let i = 0; i < dustCount; i++) {
+        const b = dustBase[i];
+        const a = b.angle + elapsed * b.speed;
+        dPos[i * 3] = Math.cos(a) * b.radius;
+        dPos[i * 3 + 1] = b.y + Math.sin(elapsed * 1.4 + b.phase) * 0.35;
+        dPos[i * 3 + 2] = Math.sin(a) * b.radius;
+      }
+      goldenDust.geometry.attributes.position.needsUpdate = true;
+
+      if (state === 'IDLE') {
+        giftGroup.rotation.y += dt * 0.55;
+        giftGroup.position.y = Math.sin(elapsed * 2.2) * 0.22;
+      } else if (state === 'OPENING') {
+        animTime += dt;
+        const t = Math.min(animTime / 1.35, 1);
+        const easeOut = 1 - Math.pow(1 - t, 3);
+
+        lidGroup.position.y = 0.92 + easeOut * 2.3;
+        lidGroup.position.z = -easeOut * 0.9;
+        lidGroup.rotation.x = -easeOut * 0.85;
+        coreLight.intensity = Math.sin(t * Math.PI) * 35;
+
+        if (t > 0.45) {
+          const shrinkT = (t - 0.45) / 0.55;
+          const s = Math.max(0.001, 1 - shrinkT);
+          giftGroup.scale.set(s, s, s);
+          giftGroup.position.y = -shrinkT * 1.5;
+        }
+
+        if (t > 0.35) {
+          textGroup.visible = true;
+          const textT = (t - 0.35) / 0.65;
+          const textEase = 1 - Math.pow(1 - textT, 4);
+          textGroup.scale.set(textEase, textEase, textEase);
+        }
+
+        if (t >= 1) {
+          state = 'REVEALED';
+          giftGroup.visible = false;
+          wishCard.classList.add('visible');
+        }
+      } else if (state === 'REVEALED') {
+        textGroup.position.y = 1.35 + Math.sin(elapsed * 1.8) * 0.12;
+        textGroup.rotation.y += (targetTiltY - textGroup.rotation.y) * 0.08;
+        textGroup.rotation.x += (targetTiltX - textGroup.rotation.x) * 0.08;
+      }
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.userData.vel.y -= 9.8 * dt * 0.65;
+        p.userData.vel.multiplyScalar(0.985);
+        p.position.addScaledVector(p.userData.vel, dt);
+        p.rotation.x += p.userData.rotSpeed.x * dt;
+        p.rotation.y += p.userData.rotSpeed.y * dt;
+        p.rotation.z += p.userData.rotSpeed.z * dt;
+        p.userData.life -= dt * 0.32;
+
+        if (p.userData.life <= 0) {
+          scene.remove(p);
+          p.material.dispose();
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const fw = fireworks[i];
+        fw.age += dt;
+        const progress = fw.age / fw.maxAge;
+
+        const posArr = fw.points.geometry.attributes.position.array;
+        for (let j = 0; j < fw.velocities.length; j++) {
+          fw.velocities[j].y -= 2.8 * dt;
+          fw.velocities[j].multiplyScalar(0.965);
+          posArr[j * 3] += fw.velocities[j].x * dt;
+          posArr[j * 3 + 1] += fw.velocities[j].y * dt;
+          posArr[j * 3 + 2] += fw.velocities[j].z * dt;
+        }
+        fw.points.geometry.attributes.position.needsUpdate = true;
+        fw.points.material.opacity = Math.max(0, 1 - Math.pow(progress, 1.5));
+        fw.flash.intensity = Math.max(0, 18 * (1 - progress * 3));
+
+        if (progress >= 1) {
+          scene.remove(fw.points);
+          scene.remove(fw.flash);
+          fw.points.geometry.dispose();
+          fw.points.material.dispose();
+          fireworks.splice(i, 1);
+        }
+      }
+
+      controls.update();
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
